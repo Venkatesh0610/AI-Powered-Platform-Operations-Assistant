@@ -1,0 +1,105 @@
+"""Data loading + normalization. No UI code here."""
+from datetime import datetime
+import pandas as pd
+import streamlit as st
+
+from snow_connector import fetch_all_ai_requests
+from local_store import save_report_cache, load_report_cache, get_manual_access
+
+COMPLETED = {"closed complete", "closed_complete", "completed", "complete"}
+ALIASES = {
+    "employee_name": ["requested_for", "name"],
+    "employee_email": ["email", "user_email"],
+    "platform": ["ai_platform"],
+    "business_function": ["function", "department"],
+    "request_type": ["access_type"],
+    "created_on": ["sys_created_on", "opened_at"],
+}
+COLS = ["ritm_number", "request_number", "short_description", "state", "approval", "stage",
+        "employee_name", "employee_email", "platform", "business_function", "request_type", "created_on"]
+FILL_UNKNOWN = ["platform", "business_function", "request_type"]
+
+
+def _text(v):
+    if isinstance(v, dict):
+        return v.get("display_value") or v.get("value") or ""
+    return "" if v is None else str(v)
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _snapshot():
+    return load_report_cache()
+
+
+def refresh_live():
+    """Hit ServiceNow, save snapshot, clear cache."""
+    df = pd.DataFrame(fetch_all_ai_requests())
+    if not df.empty:
+        save_report_cache(df)
+    _snapshot.clear()
+    st.session_state["last_refresh"] = datetime.now().strftime("%d %b %H:%M")
+    return df
+
+
+def load_snow():
+    """Fast path: saved snapshot. Only calls ServiceNow if nothing is saved yet."""
+    snap = _snapshot()
+    if not snap.empty:
+        last = st.session_state.get("last_refresh", "earlier session")
+        return snap, f"Saved snapshot (live refresh: {last})"
+    try:
+        return refresh_live(), "Live ServiceNow"
+    except Exception as e:
+        st.session_state["snow_error"] = str(e)
+        return pd.DataFrame(), "No ServiceNow data"
+
+
+@st.cache_data(show_spinner=False)
+def normalize(df):
+    if df.empty:
+        return pd.DataFrame(columns=COLS + ["source", "report_date", "is_completed"])
+    df = df.copy()
+    for target, names in ALIASES.items():
+        if target not in df.columns:
+            src = next((n for n in names if n in df.columns), None)
+            df[target] = df[src] if src else ""
+    for c in COLS:
+        if c not in df.columns:
+            df[c] = ""
+        df[c] = df[c].map(_text)
+    df["source"] = "ServiceNow"
+    df["report_date"] = pd.to_datetime(df["created_on"], errors="coerce")
+    df["is_completed"] = df["state"].str.strip().str.lower().isin(COMPLETED)
+    return df
+
+
+def prepare_manual():
+    m = get_manual_access()
+    if m.empty:
+        return m
+    m = m.copy()
+    m["source"] = "Manual"
+    m["ritm_number"] = m["request_number"] = ""
+    m["short_description"] = "Manager-provided access"
+    m["state"] = "Manual - " + m["access_status"].astype(str)
+    m["approval"], m["stage"] = "Manager Provided", "Manual Entry"
+    m["created_on"] = m["effective_date"]
+    m["report_date"] = pd.to_datetime(m["effective_date"], errors="coerce")
+    m["is_completed"] = m["access_status"].astype(str).str.strip().str.lower().isin({"completed", "added"})
+    return m
+
+
+def load_all():
+    snow, status = load_snow()
+    frames = [f for f in (normalize(snow), prepare_manual()) if not f.empty]
+    df = pd.concat(frames, ignore_index=True, sort=False) if frames else normalize(pd.DataFrame())
+    df["report_date"] = pd.to_datetime(df["report_date"], errors="coerce")
+    for c in FILL_UNKNOWN:
+        df[c] = df[c].replace("", "Unknown").fillna("Unknown")
+    return df, status
+
+
+def monthly(df):
+    d = df.dropna(subset=["report_date"]).copy()
+    d["month"] = d["report_date"].dt.to_period("M").astype(str)
+    return d
