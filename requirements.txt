@@ -1,6 +1,9 @@
 requests 
 python-dotenv
-streamlit
+streamlit==1.68.0
 pandas 
 plotly 
 openpyxl
+python-docx
+fastembed
+numpy
