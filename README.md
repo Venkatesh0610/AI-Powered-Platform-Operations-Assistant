@@ -331,3 +331,18 @@ SmartOps AI follows these principles:
 The objective of SmartOps AI is to transform repetitive enterprise AI platform operations into a more intelligent, efficient, and data-driven workflow using Generative AI and enterprise system integrations.
 
 **SmartOps AI – Simplifying Platform Operations with AI.**
+
+## Incident management and operational status tracking
+
+- The **Incidents** page retrieves only ServiceNow incidents with category `Inquiry / Help` (choice value `inquiry`).
+- New incidents automatically receive a RAG suggestion using the existing `docs/` FAQ knowledge base.
+- Suggestions are persisted in SQLite by ServiceNow incident `sys_id`; revisiting the page does not call RAG again for incidents that already have a saved suggestion.
+- The incident register includes an editable **Completed** checkbox. Its state is saved locally and is reflected in the Dashboard and Reports.
+- The **Reports → Access tracking** tab provides a checkbox for each ServiceNow/manual access record. Checked means completed/access added; unchecked means removed/not added.
+- Every checkbox transition refreshes the corresponding enablement or removal date. Repeated add/remove cycles update the latest date for that transition.
+- Access completed/removed reporting is calculated from the saved checkbox state, grouped by platform and business function.
+
+New modules:
+- `services/incident_service.py` — incident retrieval, RAG suggestion caching and incident completion state.
+- `views/incidents.py` — dedicated incident register UI.
+- `access_tracking`, `incident_suggestions`, and `incident_tracking` — SQLite tables created automatically by `initialize_database()`.

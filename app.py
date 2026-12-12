@@ -5,7 +5,7 @@ from local_store import initialize_database
 from ui.styles import inject_css
 from ui.components import brand, sidebar_filters
 from services.data_service import load_all, refresh_live
-from views import home, manual_entry, ai_user_formatter, reports, records
+from views import home, manual_entry, ai_user_formatter, reports, records, incidents
 from chatbot import render_chat
 
 st.set_page_config(page_title="AI Platform Operations", page_icon="🤖", layout="wide")
@@ -18,6 +18,7 @@ PAGES = {
     "📥 Excel Upload + AI": manual_entry,
     "✨ AccessPrep AI": ai_user_formatter,
     "📊 Reports": reports,
+    "🎫 Incidents": incidents,
     "🔎 Records": records,
 }
 st.session_state.setdefault("page", "🏠 Dashboard")

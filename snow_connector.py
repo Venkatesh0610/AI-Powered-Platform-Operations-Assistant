@@ -172,6 +172,7 @@ def fetch_all_ai_requests():
         )
 
         row = {
+            "ritm_sys_id": ritm.get("sys_id", ""),
             "ritm_number": ritm.get("number", ""),
             "request_number": ritm.get("request", ""),
             "short_description": ritm.get("short_description", ""),
@@ -190,3 +191,25 @@ def fetch_all_ai_requests():
         all_rows.append(row)
 
     return all_rows
+
+
+def fetch_inquiry_help_incidents():
+    """Fetch incidents whose ServiceNow category is Inquiry / Help (choice value: inquiry)."""
+    if not all([INSTANCE, USERNAME, PASSWORD]):
+        raise ValueError("Missing ServiceNow configuration in .env")
+
+    query = "category=inquiry^categoryISNOTEMPTY^ORDERBYDESCsys_created_on"
+    fields = (
+        "sys_id,number,caller_id,priority,sys_created_on,short_description,"
+        "description,category,subcategory,state,closed_at,assignment_group,"
+        "assigned_to,business_service,cmdb_ci"
+    )
+    return get_records(
+        "incident",
+        {
+            "sysparm_query": query,
+            "sysparm_display_value": "true",
+            "sysparm_fields": fields,
+            "sysparm_limit": 1000,
+        }
+    )

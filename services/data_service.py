@@ -4,7 +4,8 @@ import pandas as pd
 import streamlit as st
 
 from snow_connector import fetch_all_ai_requests
-from local_store import save_report_cache, load_report_cache, get_manual_access
+from local_store import (save_report_cache, load_report_cache, get_manual_access,
+                          ensure_access_tracking, get_access_tracking)
 
 COMPLETED = {"closed complete", "closed_complete", "completed", "complete"}
 ALIASES = {
@@ -15,7 +16,7 @@ ALIASES = {
     "request_type": ["access_type"],
     "created_on": ["sys_created_on", "opened_at"],
 }
-COLS = ["ritm_number", "request_number", "short_description", "state", "approval", "stage",
+COLS = ["ritm_sys_id", "ritm_number", "request_number", "short_description", "state", "approval", "stage",
         "employee_name", "employee_email", "platform", "business_function", "request_type", "created_on"]
 FILL_UNKNOWN = ["platform", "business_function", "request_type"]
 
@@ -68,8 +69,9 @@ def normalize(df):
             df[c] = ""
         df[c] = df[c].map(_text)
     df["source"] = "ServiceNow"
+    df["request_completed"] = df["state"].str.strip().str.lower().isin(COMPLETED)
     df["report_date"] = pd.to_datetime(df["created_on"], errors="coerce")
-    df["is_completed"] = df["state"].str.strip().str.lower().isin(COMPLETED)
+    df["is_completed"] = df["request_completed"]
     return df
 
 
@@ -85,7 +87,8 @@ def prepare_manual():
     m["approval"], m["stage"] = "Manager Provided", "Manual Entry"
     m["created_on"] = m["effective_date"]
     m["report_date"] = pd.to_datetime(m["effective_date"], errors="coerce")
-    m["is_completed"] = m["access_status"].astype(str).str.strip().str.lower().isin({"completed", "added"})
+    m["request_completed"] = m["access_status"].astype(str).str.strip().str.lower().isin({"completed", "added"})
+    m["is_completed"] = m["request_completed"]
     return m
 
 
@@ -96,6 +99,33 @@ def load_all():
     df["report_date"] = pd.to_datetime(df["report_date"], errors="coerce")
     for c in FILL_UNKNOWN:
         df[c] = df[c].replace("", "Unknown").fillna("Unknown")
+
+    # Stable key per request/manual row. Checkbox state is persisted independently of request state.
+    def _record_key(row):
+        if str(row.get("source", "")).lower() == "manual":
+            return f"manual:{row.get('manual_id', '')}"
+        sys_id = str(row.get("ritm_sys_id", "")).strip()
+        if sys_id:
+            return f"snow:{sys_id}"
+        return "snow:{}|{}|{}|{}".format(
+            row.get("ritm_number", ""), row.get("employee_email", ""),
+            row.get("platform", ""), row.get("request_type", "")
+        )
+
+    df["record_key"] = df.apply(_record_key, axis=1)
+    ensure_access_tracking(df)
+    tracking = get_access_tracking()
+    if not tracking.empty:
+        df = df.merge(tracking, on="record_key", how="left")
+    else:
+        df["is_added"] = False
+        df["enablement_date"] = ""
+        df["removal_date"] = ""
+    df["is_added"] = df["is_added"].fillna(0).astype(bool)
+    df["is_completed"] = df["is_added"]
+    df["access_status_current"] = df["is_added"].map({True: "Completed / Added", False: "Removed"})
+    df["enablement_date"] = df.get("enablement_date", pd.Series(index=df.index, dtype=object)).fillna("")
+    df["removal_date"] = df.get("removal_date", pd.Series(index=df.index, dtype=object)).fillna("")
     return df, status
 
 
