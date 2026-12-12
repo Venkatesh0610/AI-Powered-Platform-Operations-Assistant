@@ -6,14 +6,17 @@ PARAPHRASES = [
     ("Claude", "FAQ-003", "there's no single sign-on button on the claude login page"),
     ("Claude", "FAQ-004", "opening go/claude shows access denied"),
     ("Claude", "FAQ-005", "should I use my demo.com or demo.net address for claude"),
+    ("Claude", "FAQ-006", "I completed the claude training but I still can't log in"),
     ("Claude", "FAQ-007", "where can I get the claude app for my laptop"),
     ("Claude", "FAQ-008", "claude desktop install has been running for hours, is something wrong"),
     ("Claude", "FAQ-009", "the claude desktop app install fails every time, who can help"),
+    ("Claude", "FAQ-010", "I can't find claude in go/sccm"),
     ("Claude", "FAQ-011", "cowork doesn't work in the claude browser version"),
     ("Claude", "FAQ-012", "cowork is greyed out after I open the claude desktop app"),
     ("Claude", "FAQ-013", "why am I not able to use claude code"),
     ("Claude", "FAQ-014", "what's the difference between claude in the browser and the desktop app"),
     ("Claude", "FAQ-015", "I need claude access, how do I get it"),
+    ("Claude", "FAQ-016", "I only have claude chat, how do I request code or cowork access"),
     ("Claude", "FAQ-017", "how can I log an incident for a claude problem"),
     ("Claude", "FAQ-018", "which team handles which claude problem"),
     ("Claude", "FAQ-019", "list the important claude links and support emails"),
@@ -67,11 +70,4 @@ AMBIGUOUS = [
     "how do I request access?",
     "who do I contact for help?",
     "I get an unauthorized access error",
-]
-
-# Topics of the three [VERIFY] FAQs (Claude FAQ-006, FAQ-010, FAQ-016) that are kept out of the index.
-UNVERIFIED_TOPICS = [
-    "I completed the claude training but I still can't log in",
-    "I can't find claude in go/sccm",
-    "I only have claude chat, how do I request code or cowork access",
 ]
