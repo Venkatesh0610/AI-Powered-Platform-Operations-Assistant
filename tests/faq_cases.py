@@ -1,0 +1,77 @@
+"""Representative questions used to calibrate and test FAQ retrieval."""
+
+PARAPHRASES = [
+    ("Claude", "FAQ-001", "what are the steps to sign into claude"),
+    ("Claude", "FAQ-002", "claude says unauthorised when I try to log in"),
+    ("Claude", "FAQ-003", "there's no single sign-on button on the claude login page"),
+    ("Claude", "FAQ-004", "opening go/claude shows access denied"),
+    ("Claude", "FAQ-005", "should I use my demo.com or demo.net address for claude"),
+    ("Claude", "FAQ-007", "where can I get the claude app for my laptop"),
+    ("Claude", "FAQ-008", "claude desktop install has been running for hours, is something wrong"),
+    ("Claude", "FAQ-009", "the claude desktop app install fails every time, who can help"),
+    ("Claude", "FAQ-011", "cowork doesn't work in the claude browser version"),
+    ("Claude", "FAQ-012", "cowork is greyed out after I open the claude desktop app"),
+    ("Claude", "FAQ-013", "why am I not able to use claude code"),
+    ("Claude", "FAQ-014", "what's the difference between claude in the browser and the desktop app"),
+    ("Claude", "FAQ-015", "I need claude access, how do I get it"),
+    ("Claude", "FAQ-017", "how can I log an incident for a claude problem"),
+    ("Claude", "FAQ-018", "which team handles which claude problem"),
+    ("Claude", "FAQ-019", "list the important claude links and support emails"),
+    ("Claude", "FAQ-020", "how long do the claude training sync and install take"),
+    ("NotebookLM", "FAQ-001", "steps to sign in to notebooklm"),
+    ("NotebookLM", "FAQ-002", "notebooklm shows unauthorized access when I sign in"),
+    ("NotebookLM", "FAQ-003", "no sso button on the notebooklm login page"),
+    ("NotebookLM", "FAQ-004", "the notebooklm link gives me access denied"),
+    ("NotebookLM", "FAQ-005", "which email address works for notebooklm"),
+    ("NotebookLM", "FAQ-006", "notebooklm won't let me add sources to my notebook"),
+    ("NotebookLM", "FAQ-007", "sharing a notebooklm notebook with a coworker fails"),
+    ("NotebookLM", "FAQ-008", "is it ok to put confidential company documents in notebooklm"),
+    ("NotebookLM", "FAQ-009", "how can I get notebooklm access"),
+    ("NotebookLM", "FAQ-010", "how do I log an incident for notebooklm"),
+    ("NotebookLM", "FAQ-011", "who should I contact about notebooklm problems"),
+    ("NotebookLM", "FAQ-012", "notebooklm important links and contacts"),
+    ("Perplexity", "FAQ-001", "how to sign in to perplexity"),
+    ("Perplexity", "FAQ-002", "perplexity login says unauthorized"),
+    ("Perplexity", "FAQ-003", "sso option missing on the perplexity login page"),
+    ("Perplexity", "FAQ-004", "go/perplexity says access denied"),
+    ("Perplexity", "FAQ-005", "which email should I use for perplexity"),
+    ("Perplexity", "FAQ-006", "can I install perplexity on my computer as an app"),
+    ("Perplexity", "FAQ-007", "who can help me with perplexity access problems"),
+    ("Perplexity", "FAQ-008", "why can't I use pro search in perplexity"),
+    ("Perplexity", "FAQ-009", "can I paste confidential information into perplexity"),
+    ("Perplexity", "FAQ-010", "how do I get access to perplexity"),
+    ("Perplexity", "FAQ-011", "raise an incident for perplexity"),
+    ("Perplexity", "FAQ-012", "who handles which perplexity issue"),
+    ("Perplexity", "FAQ-013", "perplexity key links and timelines"),
+]
+
+OFF_TOPIC = [
+    "what's the weather in london",
+    "how do I reset my laptop password",
+    "book a meeting room for tomorrow",
+    "what is the capital of france",
+    "how do I apply for annual leave",
+    "write me a python script to sort a list",
+    "my outlook keeps crashing",
+    "what is the wifi password",
+    "give me a recipe for pasta",
+    "how do I configure jira dashboards",
+    "how do I submit an expense claim",
+    "tell me a joke",
+]
+
+AMBIGUOUS = [
+    "how do I log in?",
+    "I get access denied",
+    "which email should I use to sign in?",
+    "how do I request access?",
+    "who do I contact for help?",
+    "I get an unauthorized access error",
+]
+
+# Topics of the three [VERIFY] FAQs (Claude FAQ-006, FAQ-010, FAQ-016) that are kept out of the index.
+UNVERIFIED_TOPICS = [
+    "I completed the claude training but I still can't log in",
+    "I can't find claude in go/sccm",
+    "I only have claude chat, how do I request code or cowork access",
+]

@@ -6,10 +6,12 @@ from ui.styles import inject_css
 from ui.components import brand, sidebar_filters
 from services.data_service import load_all, refresh_live
 from views import home, manual_entry, ai_user_formatter, reports, records
+from chatbot import render_chat
 
 st.set_page_config(page_title="AI Platform Operations", page_icon="🤖", layout="wide")
 initialize_database()
 inject_css()
+render_chat()
 
 PAGES = {
     "🏠 Dashboard": home,

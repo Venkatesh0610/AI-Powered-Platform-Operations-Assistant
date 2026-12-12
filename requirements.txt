@@ -4,3 +4,6 @@ streamlit
 pandas 
 plotly 
 openpyxl
+python-docx
+fastembed
+numpy
