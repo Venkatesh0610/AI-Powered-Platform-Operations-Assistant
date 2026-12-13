@@ -58,22 +58,53 @@ def load_snow():
 @st.cache_data(show_spinner=False)
 def normalize(df):
     if df.empty:
-        return pd.DataFrame(columns=COLS + ["source", "report_date", "is_completed"])
+        return pd.DataFrame(
+            columns=COLS + [
+                "source", "report_date", "is_completed", "opened_at"
+            ]
+        )
+
     df = df.copy()
+
+    # Normalize standard fields
     for target, names in ALIASES.items():
         if target not in df.columns:
             src = next((n for n in names if n in df.columns), None)
             df[target] = df[src] if src else ""
+
     for c in COLS:
         if c not in df.columns:
             df[c] = ""
-        df[c] = df[c].map(_text)
-    df["source"] = "ServiceNow"
-    df["request_completed"] = df["state"].str.strip().str.lower().isin(COMPLETED)
-    df["report_date"] = pd.to_datetime(df["created_on"], errors="coerce")
-    df["is_completed"] = df["request_completed"]
-    return df
 
+        df[c] = df[c].map(_text)
+
+    # Make sure opened_at is available
+    if "opened_at" not in df.columns:
+        df["opened_at"] = ""
+
+    df["opened_at"] = df["opened_at"].map(_text)
+
+    df["source"] = "ServiceNow"
+
+    df["request_completed"] = (
+        df["state"].str.strip().str.lower().isin(COMPLETED)
+    )
+
+    # IMPORTANT:
+    # Use opened_at for monthly reporting.
+    # Fall back to sys_created_on when opened_at is unavailable.
+    opened_date = df["opened_at"].replace("", pd.NA)
+
+    reporting_date = opened_date.fillna(df["created_on"])
+
+    df["report_date"] = pd.to_datetime(
+        reporting_date,
+        errors="coerce"
+    )
+
+    df["is_completed"] = df["request_completed"]
+
+    return df
 
 def prepare_manual():
     m = get_manual_access()

@@ -72,20 +72,164 @@ def render(df, all_df, status):
             st.plotly_chart(style_fig(px.bar(a, x="platform", y="records", color="access_status_current",
                 barmode="group", text="records", color_discrete_sequence=PALETTE)), use_container_width=True)
 
+    
     with t3:
-        if not function_platform.empty:
-            st.subheader("Completed and removed users by platform and business function")
-            st.dataframe(function_platform, use_container_width=True, hide_index=True)
-            chart_data = function_platform.melt(
-                id_vars=["platform", "business_function"], value_vars=["completed", "removed"],
-                var_name="access_status", value_name="users"
+        st.subheader("Completed and removed users by platform and business function")
+
+        if df.empty:
+            st.info("No access records available for business-function analysis.")
+
+        else:
+            # Prepare the data using the latest checkbox status
+            analysis_df = df.copy()
+            analysis_df["is_added"] = analysis_df["is_added"].fillna(False).astype(bool)
+
+            analysis_df["business_function"] = (
+                analysis_df["business_function"]
+                .fillna("Unknown")
+                .replace("", "Unknown")
             )
-            chart_data["access_status"] = chart_data["access_status"].map({
-                "completed": "Completed / Added", "removed": "Removed"
+
+            analysis_df["platform"] = (
+                analysis_df["platform"]
+                .fillna("Unknown")
+                .replace("", "Unknown")
+            )
+
+            # ---------------------------------------
+            # 1. Platform-level summary
+            # ---------------------------------------
+            platform_summary = (
+                analysis_df.groupby("platform")
+                .agg(
+                    total=("record_key", "count"),
+                    completed=("is_added", "sum"),
+                    removed=("is_added", lambda x: (~x).sum())
+                )
+                .reset_index()
+            )
+
+            platform_summary["completion_pct"] = (
+                platform_summary["completed"]
+                / platform_summary["total"] * 100
+            ).round(1)
+
+            st.markdown("#### Platform summary")
+
+            summary_cols = st.columns(len(platform_summary))
+
+            for col, (_, row) in zip(
+                summary_cols, platform_summary.iterrows()
+            ):
+                with col:
+                    st.metric(
+                        label=row["platform"],
+                        value=f'{int(row["completed"])} / {int(row["total"])}',
+                        delta=f'{row["completion_pct"]}% completed'
+                    )
+                    st.caption(
+                        f'Removed: {int(row["removed"])}'
+                    )
+
+            # ---------------------------------------
+            # 2. Business function breakdown
+            # ---------------------------------------
+            function_platform = (
+                analysis_df.groupby(["platform", "business_function"])
+                .agg(
+                    total=("record_key", "count"),
+                    completed=("is_added", "sum"),
+                    removed=("is_added", lambda x: (~x).sum())
+                )
+                .reset_index()
+            )
+
+            function_platform["completion_pct"] = (
+                function_platform["completed"]
+                / function_platform["total"] * 100
+            ).round(1)
+
+            # Remove zero-total rows if present
+            function_platform = function_platform[
+                function_platform["total"] > 0
+            ]
+
+            # ---------------------------------------
+            # 3. Main chart
+            # ---------------------------------------
+            chart_data = function_platform.melt(
+                id_vars=["platform", "business_function"],
+                value_vars=["completed", "removed"],
+                var_name="access_status",
+                value_name="users"
+            )
+
+            chart_data["access_status"] = chart_data[
+                "access_status"
+            ].map({
+                "completed": "Completed / Added",
+                "removed": "Removed"
             })
-            st.plotly_chart(style_fig(px.bar(chart_data, x="business_function", y="users", color="access_status",
-                facet_col="platform", barmode="group", text="users", color_discrete_sequence=PALETTE, height=420)),
-                use_container_width=True)
+
+            st.markdown("#### Business function breakdown")
+
+            fig = px.bar(
+                chart_data,
+                x="business_function",
+                y="users",
+                color="access_status",
+                facet_col="platform",
+                barmode="group",
+                text="users",
+                color_discrete_sequence=PALETTE,
+                height=450,
+                labels={
+                    "business_function": "Business Function",
+                    "users": "Number of Users",
+                    "access_status": "Access Status"
+                }
+            )
+
+            fig.update_layout(
+                legend_title_text="Access Status",
+                xaxis_title="Business Function",
+                yaxis_title="Number of Users"
+            )
+
+            fig.update_traces(
+                textposition="outside",
+                cliponaxis=False
+            )
+
+            st.plotly_chart(
+                style_fig(fig),
+                use_container_width=True
+            )
+
+            # ---------------------------------------
+            # 4. Detailed data in expandable section
+            # ---------------------------------------
+            with st.expander("Show detailed data", expanded=False):
+
+                display_df = function_platform.rename(columns={
+                    "platform": "Platform",
+                    "business_function": "Business Function",
+                    "total": "Total Users",
+                    "completed": "Completed / Added",
+                    "removed": "Removed",
+                    "completion_pct": "Completion %"
+                })
+
+                st.dataframe(
+                    display_df,
+                    use_container_width=True,
+                    hide_index=True,
+                    column_config={
+                        "Completion %": st.column_config.NumberColumn(
+                            format="%.1f%%"
+                        )
+                    }
+                )
 
     with t4:
         st.subheader("Access status checklist")
